@@ -795,7 +795,7 @@ wheels = [
 
 [[package]]
 name = "gardener-cicd-libs"
-version = "1.2872.0"
+version = "1.2866.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cachecontrol" },
@@ -835,7 +835,7 @@ dependencies = [
     { name = "yamllint" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5d/ce/58c6058b03bde58fcc60f09f5974e503bc138f1e3606e649fa710fb14b47/gardener_cicd_libs-1.2872.0-py3-none-any.whl", hash = "sha256:6a41dc095ca53add964057054e268654e30ee2309c097c514d65643b6c7aa9a9", size = 274663, upload-time = "2026-11-10T14:13:22.214Z" },
+    { url = "https://files.pythonhosted.org/packages/40/c0/e68d837d6cea6723ea20d9e8ab0c1e1abeb65015996104d78c7fb1d60bcc/gardener_cicd_libs-1.2866.0-py3-none-any.whl", hash = "sha256:1dd9b8af16460303c646e2e6f8f30b7d6871b5a7b1645d4982ca216b53ba19b7", size = 258498, upload-time = "2026-10-27T12:26:34.395Z" },
 ]
 
 [[package]]
@@ -854,7 +854,7 @@ wheels = [
 
 [[package]]
 name = "gardener-ocm"
-version = "1.2872.0"
+version = "1.2866.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cachetools" },
@@ -868,7 +868,7 @@ dependencies = [
     { name = "semver" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1f/4c/8d748e82ea23adb3dbace6815393e81767a7831f48ba371085aca961fb95/gardener_ocm-1.2872.0-py3-none-any.whl", hash = "sha256:75a5dd9bbff16a163e1567759bf08994e5bcd7b27650c20a53a92f4ac98a1e21", size = 176990, upload-time = "2026-11-10T14:13:26.785Z" },
+    { url = "https://files.pythonhosted.org/packages/74/e7/1615bf432eff7831c5775ec6a270c95102977c90c062e07057d160fef39c/gardener_ocm-1.2866.0-py3-none-any.whl", hash = "sha256:be76d480bd1c3e71ce57f7ca712b83cbf645715efabe0f39b0ac4e1a54452f82", size = 169820, upload-time = "2026-10-27T12:26:39.226Z" },
 ]
 
 [[package]]
@@ -1559,7 +1559,7 @@ wheels = [
 
 [[package]]
 name = "odg-client"
-version = "0.18.0"
+version = "0.17.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "dacite" },
@@ -1570,7 +1570,7 @@ dependencies = [
     { name = "structlog" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/12/11/8a2ec14f961064f75353adf972d907d2a2b1961ea6532836fa2ccc26a00a/odg_client-0.18.0-py3-none-any.whl", hash = "sha256:fb257aaa8fa1c1c49cbdcb8dee72d7dc07ce9cf81caaf62863b530f7d68fb5ec", size = 22225, upload-time = "2026-11-17T19:05:32.306Z" },
+    { url = "https://files.pythonhosted.org/packages/af/c0/b6b612a6a0195767f89503ab9c5166feaa5d4f9b996e51e41ed3358396d9/odg_client-0.17.0-py3-none-any.whl", hash = "sha256:f4b26d5d6196234dbcfa453c5862b8739630b141b4ed2cae5cb80ba31da9e272", size = 21961, upload-time = "2026-11-17T15:36:33.937Z" },
 ]
 
 [[package]]
@@ -1645,7 +1645,7 @@ requires-dist = [
     { name = "cyclonedx-python-lib", specifier = "==11.12.0" },
     { name = "dacite", specifier = "==1.9.2" },
     { name = "dataclasses-json", specifier = "==0.6.7" },
-    { name = "gardener-cicd-libs", specifier = "==1.2872.0" },
+    { name = "gardener-cicd-libs", specifier = "==1.2866.0" },
     { name = "github3-py", specifier = "==4.0.1" },
     { name = "greenlet", specifier = "==3.5.6" },
     { name = "jsonpath-ng", specifier = "==1.16.0" },
@@ -1654,7 +1654,7 @@ requires-dist = [
     { name = "mako", specifier = "==1.4.3" },
     { name = "mashumaro", specifier = "==3.23" },
     { name = "numpy", specifier = "==2.5.4" },
-    { name = "odg-client", specifier = "==0.18.0" },
+    { name = "odg-client", specifier = "==0.17.0" },
     { name = "opentelemetry-exporter-otlp-proto-grpc", specifier = "==1.45.2" },
     { name = "opentelemetry-instrumentation-aiohttp-client", specifier = "==0.66b2" },
     { name = "opentelemetry-instrumentation-aiohttp-server", specifier = "==0.66b2" },
