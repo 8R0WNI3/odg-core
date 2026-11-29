@@ -78,4 +78,4 @@ jobs:
           dry-run: ${{ (github.event_name == 'pull_request' || inputs.dryRun) && 'true' || 'false' }}
           max-new-prs: '0'
           show-skipped: 'true'
-          log-level: info
+          log-level: debug
