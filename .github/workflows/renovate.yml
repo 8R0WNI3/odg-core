@@ -10,6 +10,7 @@ on:
       - .github/renovate.json5
   push:
     branches:
+      - inline-renovate
       - master
   workflow_dispatch:
     inputs:
