@@ -11,7 +11,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
  && git rev-parse HEAD | grep -qx ${CBOMKIT_THEIA_COMMIT} \
  && go mod download -x && go build -v
 
-FROM python:3.14-alpine3.24@sha256:eb2c62658b8d51bff0acc408504b76521d02030de56a8a3c1e830083e89b89d2
+FROM python:3.15-alpine3.24@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
 
 # uv from its official image — no pip, no --break-system-packages
 COPY --from=ghcr.io/astral-sh/uv:0.12.21@sha256:a7aed3216253ee804de3e2d8afa5073baa1a177335345d43845cd4165e43b711 /uv /uvx /usr/local/bin/
