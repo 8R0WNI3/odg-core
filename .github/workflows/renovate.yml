@@ -73,6 +73,8 @@ jobs:
           docker-cmd-file: renovate-config-validator.sh
           renovate-version: 45.5.0@sha256:a02545f35c7762624cab9357ae9f4bea296bd1e5eb8b0ba55e2feb649bad6677
           token: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          RENOVATE_CONFIG_FILE: .github/renovate.json5
 
   renovate:
     runs-on: ubuntu-latest
@@ -121,7 +123,7 @@ jobs:
           permission-checks: read
           permission-statuses: read
       - name: Ensure dry-run without write-capable token
-        if: ${{ github.event_name != 'pull_request' && !inputs.dryRun }}
+        if: ${{ github.event_name == 'pull_request' || inputs.dryRun }}
         run: echo "RENOVATE_DRY_RUN=extract" >> "$GITHUB_ENV"
       - name: Run
         uses: renovatebot/github-action@6ade2f452bcca36cb9f578a9ca21cb1f16894fa5 # v48.0.1
