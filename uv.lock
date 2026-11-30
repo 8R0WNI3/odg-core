@@ -854,7 +854,7 @@ wheels = [
 
 [[package]]
 name = "gardener-ocm"
-version = "1.2866.0"
+version = "1.2872.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cachetools" },
@@ -868,7 +868,7 @@ dependencies = [
     { name = "semver" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/74/e7/1615bf432eff7831c5775ec6a270c95102977c90c062e07057d160fef39c/gardener_ocm-1.2866.0-py3-none-any.whl", hash = "sha256:be76d480bd1c3e71ce57f7ca712b83cbf645715efabe0f39b0ac4e1a54452f82", size = 169820, upload-time = "2026-10-27T12:26:39.226Z" },
+    { url = "https://files.pythonhosted.org/packages/1f/4c/8d748e82ea23adb3dbace6815393e81767a7831f48ba371085aca961fb95/gardener_ocm-1.2872.0-py3-none-any.whl", hash = "sha256:75a5dd9bbff16a163e1567759bf08994e5bcd7b27650c20a53a92f4ac98a1e21", size = 176990, upload-time = "2026-11-10T14:13:26.785Z" },
 ]
 
 [[package]]
@@ -1559,7 +1559,7 @@ wheels = [
 
 [[package]]
 name = "odg-client"
-version = "0.17.0"
+version = "0.18.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "dacite" },
@@ -1570,7 +1570,7 @@ dependencies = [
     { name = "structlog" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/af/c0/b6b612a6a0195767f89503ab9c5166feaa5d4f9b996e51e41ed3358396d9/odg_client-0.17.0-py3-none-any.whl", hash = "sha256:f4b26d5d6196234dbcfa453c5862b8739630b141b4ed2cae5cb80ba31da9e272", size = 21961, upload-time = "2026-11-17T15:36:33.937Z" },
+    { url = "https://files.pythonhosted.org/packages/12/11/8a2ec14f961064f75353adf972d907d2a2b1961ea6532836fa2ccc26a00a/odg_client-0.18.0-py3-none-any.whl", hash = "sha256:fb257aaa8fa1c1c49cbdcb8dee72d7dc07ce9cf81caaf62863b530f7d68fb5ec", size = 22225, upload-time = "2026-11-17T19:05:32.306Z" },
 ]
 
 [[package]]
@@ -1654,7 +1654,7 @@ requires-dist = [
     { name = "mako", specifier = "==1.4.3" },
     { name = "mashumaro", specifier = "==3.23" },
     { name = "numpy", specifier = "==2.5.4" },
-    { name = "odg-client", specifier = "==0.17.0" },
+    { name = "odg-client", specifier = "==0.18.0" },
     { name = "opentelemetry-exporter-otlp-proto-grpc", specifier = "==1.45.2" },
     { name = "opentelemetry-instrumentation-aiohttp-client", specifier = "==0.66b2" },
     { name = "opentelemetry-instrumentation-aiohttp-server", specifier = "==0.66b2" },
