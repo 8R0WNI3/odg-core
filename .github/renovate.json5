@@ -12,6 +12,10 @@
   internalChecksFilter: 'strict',
   minimumReleaseAge: '7 days',
   branchPrefix: 'renovate/',
+  gitAuthor: '8r0wni3-deps-bot[bot] <362726845+8r0wni3-deps-bot[bot]@users.noreply.github.com>',
+  gitIgnoredAuthors: [
+    '362726845+8r0wni3-deps-bot[bot]@users.noreply.github.com',
+  ],
   prConcurrentLimit: 0,
   prHourlyLimit: 0,
   automerge: false,
