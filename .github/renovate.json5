@@ -12,7 +12,7 @@
   internalChecksFilter: 'strict',
   minimumReleaseAge: '7 days',
   branchPrefix: 'renovate/',
-  prConcurrentLimit: 5,
+  prConcurrentLimit: 0,
   prHourlyLimit: 0,
   automerge: false,
   automergeType: 'pr',
