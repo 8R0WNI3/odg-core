@@ -119,3 +119,39 @@ def iter_and_create_github_milestones(
 
         if state == 'all' or milestone.state == state:
             yield milestone
+
+
+def get_or_create_milestone(
+    sprint: sm.Sprint,
+    repo: github3.repos.Repository,
+    milestone_cfg: sm.MilestoneConfiguration | None = None,
+    create: bool = True,
+) -> github3.repos.repo.milestone.Milestone | None:
+    """
+    Returns the open GitHub milestone for the specified `sprint` (matched via the title), or `None`
+    if the milestone is closed. If the milestone does not exist yet, it is created if `create` is
+    set, otherwise `None` is returned.
+    """
+    if create:
+        milestone = next(
+            iter_and_create_github_milestones(
+                sprints=(sprint,),
+                repo=repo,
+                milestone_cfg=milestone_cfg,
+                state='all',
+            ),
+            None,
+        )
+    else:
+        milestone = find_milestone_for_title(
+            milestones=milestones_cached(repo=repo),
+            title=milestone_title(
+                sprint=sprint,
+                milestone_cfg=milestone_cfg,
+            ),
+        )
+
+    if not milestone or milestone.state != 'open':
+        return None
+
+    return milestone

@@ -319,7 +319,7 @@ def replicate_issue_for_finding_type(
     mapping: odg.extensions_cfg.IssueReplicatorMapping,
     delivery_dashboard_url: str,
     sprints: collections.abc.Sequence[sm.Sprint],
-    milestones: collections.abc.Sequence[github3.repos.repo.milestone.Milestone],
+    repo: github3.repos.Repository,
 ):
     finding_type = finding_cfg.type
     finding_source = finding_type.datasource()
@@ -449,9 +449,13 @@ def replicate_issue_for_finding_type(
                 due_date=sprint.due_date,
             )
 
-        milestone = su.find_sprint_for_ref_date(
-            ref_date=sprint.due_date,
-            milestones=milestones,
+        # only create milestones for sprints which actually have findings, otherwise short sprint
+        # cadences (e.g. the 1-day default) would create a vast amount of (unused) milestones
+        milestone = sg.get_or_create_milestone(
+            sprint=sprint,
+            repo=repo,
+            milestone_cfg=mapping.milestones,
+            create=bool(findings),
         )
 
         issue_replicator.github.create_or_update_or_close_issue(
@@ -567,15 +571,6 @@ def replicate_issue(
     repo = odg.extensions_cfg.github_repository(mapping.github_repository)
     github_util.wait_for_quota_if_required(gh_api=gh_api)
 
-    logger.debug(f'creating missing GitHub milestones (if any) for {len(sprints)} sprints')
-    milestones = list(
-        sg.iter_and_create_github_milestones(
-            sprints=sprints,
-            repo=repo,
-            milestone_cfg=mapping.milestones,
-        ),
-    )
-
     # cache clear is necessary to prevent creating duplicated issues
     github_util.all_issues.cache_clear()
     last_cache_clear = time.monotonic()
@@ -594,7 +589,7 @@ def replicate_issue(
             mapping=mapping,
             delivery_dashboard_url=extension_cfg.delivery_dashboard_url,
             sprints=sprints,
-            milestones=milestones,
+            repo=repo,
         )
 
     logger.info(f'finished issue replication of {artefact}')

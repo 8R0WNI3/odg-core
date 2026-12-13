@@ -387,10 +387,14 @@ class FeatureSpecialComponents(FeatureBase):
 @dataclasses.dataclass
 class SprintsConfiguration:
     """
+    Generator configuration for sprints. Sprint configuration as a whole is optional: if neither
+    `sprint_name_pattern`, nor `repoUrl`, nor a sprints file is configured, `default_sprints_cfg`
+    (1-day cadence) is used. The defaults below only apply once `sprint_name_pattern` is set.
+
     :param str sprint_name_pattern:
-        (required), the pattern used to dynamically format the sprint name based on the sprint's end
-        date. Format codes are passed-through to Python datetime's "strftime" function, with the
-        following (pre-processed) extra-codes:
+        (required for the generator configuration), the pattern used to dynamically format the
+        sprint name based on the sprint's end date. Format codes are passed-through to Python
+        datetime's "strftime" function, with the following (pre-processed) extra-codes:
         - "%S": the sprint number of the year as a zero-padded decimal number, e.g. 01, 02, ..., 13
           note: maximum sprint number depends on the "days_per_sprint" and "cycles" configuration
         - "%C": if "cycles" are configured (i.e. != 0), the current cycle, e.g. a, b, ..., z
@@ -422,6 +426,20 @@ class SprintsConfiguration:
     cycles: int = 2
     offset: int = -2
     meta: sm.SprintMetadata = dataclasses.field(default_factory=sm.SprintMetadata)
+
+
+def default_sprints_cfg() -> SprintsConfiguration:
+    """
+    Returns the sprints configuration used if no sprint source is configured at all: a 1-day
+    cadence where each day is one sprint named after its end date (e.g. "2026-12-13"). The start
+    date is kept constant so that sprint end dates (and thus issue ids) remain stable.
+    """
+    return SprintsConfiguration(
+        sprint_name_pattern='%Y-%m-%d',
+        days_per_sprint=1,
+        cycles=1,
+        offset=0,
+    )
 
 
 def iter_sprint_dates(
@@ -539,6 +557,12 @@ def iter_sprints(
 
 @dataclasses.dataclass(frozen=True)
 class FeatureSprints(FeatureBase):
+    """
+    Sprints are either generated from `sprints_cfg` or read from an explicit sprints file
+    (`sprints_relpath`), optionally hosted in the GitHub repository `github_repo_url`. If none of
+    them is configured, `sprints_cfg` falls back to `default_sprints_cfg` (1-day cadence).
+    """
+
     name: str = 'sprints'
     sprints_relpath: str | None = None
     github_repo_url: str | None = None
@@ -720,7 +744,12 @@ def deserialise_sprints(sprints_raw: dict) -> FeatureSprints:
             absent_ok=True,
         )
         if not sprints_relpath:
-            return FeatureSprints(FeatureStates.UNAVAILABLE)
+            sprints_cfg = default_sprints_cfg()
+            logger.info(
+                'no sprint configuration found, falling back to default',
+                days_per_sprint=sprints_cfg.days_per_sprint,
+            )
+            return FeatureSprints(FeatureStates.AVAILABLE, sprints_cfg=sprints_cfg)
 
     return FeatureSprints(
         FeatureStates.AVAILABLE,
