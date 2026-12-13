@@ -594,8 +594,6 @@ class CachePruningWeights:
     last_update_weight: float = 0
     delete_after_weight: float = 0
     keep_until_weight: float = 0
-    last_read_weight: float = 0
-    read_count_weight: float = 0
     revision_weight: float = 0
     costs_weight: float = 0
     size_weight: float = 0
@@ -604,14 +602,32 @@ class CachePruningWeights:
     def default() -> typing.Self:
         return CachePruningWeights(
             creation_date_weight=0,
-            last_update_weight=0,
+            last_update_weight=-1,  # long time no update -> delete
             delete_after_weight=-1.5,  # deletion (i.e. stale) flag -> delete
             keep_until_weight=-1,  # keep until has passed -> delete
-            last_read_weight=-1,  # long time no read -> delete
-            read_count_weight=10,  # has many reads -> rather not delete
             revision_weight=0,
             costs_weight=10,  # is expensive to re-calculate -> rather not delete
             size_weight=0,
+        )
+
+
+REMOVED_CACHE_PRUNING_WEIGHTS = (
+    'last_read_weight',
+    'read_count_weight',
+)
+
+
+def warn_about_removed_cache_pruning_weights(cache_manager_cfg_raw: dict | None):
+    """
+    Cache reads are not tracked anymore, hence the respective pruning weights were removed. Since
+    the configuration is parsed non-strict, such keys would be silently ignored otherwise.
+    """
+    pruning_weights_raw = (cache_manager_cfg_raw or {}).get('cache_pruning_weights') or {}
+
+    if removed_weights := sorted(set(pruning_weights_raw) & set(REMOVED_CACHE_PRUNING_WEIGHTS)):
+        logger.warning(
+            'ignoring removed cache pruning weights, cache entries are pruned by age instead',
+            removed_weights=removed_weights,
         )
 
 
@@ -1445,6 +1461,8 @@ class ExtensionsConfiguration:
         defaults = extensions_cfg_raw.get('defaults', {})
         for extension, extension_cfg in extensions_cfg_raw.items():
             extensions_cfg_raw[extension] = defaults | (extension_cfg or {})
+
+        warn_about_removed_cache_pruning_weights(extensions_cfg_raw.get('cache_manager'))
 
         return dacite.from_dict(
             data_class=ExtensionsConfiguration,

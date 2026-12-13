@@ -1,3 +1,6 @@
+import dataclasses
+import unittest.mock
+
 import pytest
 
 import odg.extensions_cfg
@@ -91,3 +94,55 @@ def test_sla_violation_profiler_publish_defaults():
     assert cfg.branch == 'master'
     assert cfg.filename == 'report.md'
     assert cfg.auto_merge is False
+
+
+def test_cache_pruning_weights_default_prunes_by_age():
+    weights = odg.extensions_cfg.CachePruningWeights.default()
+
+    field_names = {field.name for field in dataclasses.fields(weights)}
+    assert 'last_read_weight' not in field_names
+    assert 'read_count_weight' not in field_names
+
+    assert weights.last_update_weight == -1  # long time no update -> delete
+
+
+def test_cache_pruning_weights_legacy_read_stat_keys_are_ignored():
+    raw = {
+        'cache_manager': {
+            'delivery_service_url': 'foo',
+            'cache_pruning_weights': {
+                'last_update_weight': -2,
+                'last_read_weight': -1,
+                'read_count_weight': 10,
+            },
+        },
+    }
+
+    with unittest.mock.patch.object(odg.extensions_cfg, 'logger') as logger:
+        extensions_cfg = odg.extensions_cfg.ExtensionsConfiguration.from_dict(raw)
+
+    assert extensions_cfg.cache_manager.cache_pruning_weights.last_update_weight == -2
+
+    # removed keys are not silently ignored but reported to operators once
+    removed_weights_warnings = [
+        call.kwargs['removed_weights']
+        for call in logger.warning.call_args_list
+        if 'removed_weights' in call.kwargs
+    ]
+    assert removed_weights_warnings == [['last_read_weight', 'read_count_weight']]
+
+
+def test_cache_pruning_weights_without_legacy_keys_do_not_warn():
+    raw = {
+        'cache_manager': {
+            'delivery_service_url': 'foo',
+            'cache_pruning_weights': {'last_update_weight': -2},
+        },
+    }
+
+    with unittest.mock.patch.object(odg.extensions_cfg, 'logger') as logger:
+        odg.extensions_cfg.ExtensionsConfiguration.from_dict(raw)
+
+    assert not [
+        call for call in logger.warning.call_args_list if 'removed_weights' in call.kwargs
+    ]

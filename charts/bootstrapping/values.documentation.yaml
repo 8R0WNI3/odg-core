@@ -296,14 +296,13 @@ extensions_cfg:
     # @param extensions_cfg.cache_manager.cache_pruning_weights the individual weights to determine
     # those cache entries which should be deleted next (in case max_cache_size_bytes is reached). The
     # greater the weight, the less likely an entry will be considered for deletion. Negative values
-    # may be also used to express a property which determines an entry should be deleted.
+    # may be also used to express a property which determines an entry should be deleted. Pruning is
+    # age-based (cache reads are not tracked).
     cache_pruning_weights:
       creation_date_weight: 0
-      last_update_weight: 0
+      last_update_weight: -1 # long time no update -> delete
       delete_after_weight: -1.5 # deletion (i.e. stale) flag -> delete
       keep_until_weight: -1 # keep until has passed -> delete
-      last_read_weight: -1 # long time no read -> delete
-      read_count_weight: 10 # has many reads -> rather not delete
       revision_weight: 0
       costs_weight: 10 # is expensive to re-calculate -> rather not delete
       size_weight: 0

@@ -13,6 +13,7 @@ This repository is the home of the core API and feature extensions for the [Open
   - [Standalone](#standalone)
   - [Kubernetes in Docker](#kubernetes-in-docker)
 - [Network Policies](#network-policies)
+- [Breaking Changes](#breaking-changes)
 - [Documentation](#documentation)
 - [Packages](#packages)
 
@@ -175,6 +176,26 @@ Tuning knobs (defaults work on upstream Kubernetes, Gardener shoots, and OpenShi
 | `extraEgress` | Raw egress rules appended verbatim (proxies, non-`443` registries, cross-namespace collectors) |
 
 Pod-to-pod traffic on ports other than the listed ones is denied by default.
+
+## Breaking Changes
+
+### Cache read stats removed (cache pruning is age-based)
+
+Cache hits no longer update `last_read` / `read_count` (every hit used to write and commit the
+`cache` row, causing lock contention on hot keys).
+
+- **Config:** `cache_manager.cache_pruning_weights.last_read_weight` and `read_count_weight` were
+  removed. They are ignored if still set (a warning is logged on startup); remove them from your
+  configuration.
+- **Pruning order changed:** the defaults now prune by age (`last_update_weight: -1`) instead of by
+  reads (previously `last_read_weight: -1`, `read_count_weight: 10`). `last_update` only moves
+  when an entry is recalculated, so frequently read but rarely recalculated entries are no longer
+  protected and may be evicted earlier once `max_cache_size_bytes` is reached. Configurations
+  setting weights explicitly lose read-based eviction entirely; consider `last_update_weight`.
+- **Database:** the `cache.last_read` / `cache.read_count` columns are kept, but unused, so that
+  `delivery-service` replicas and extensions still running an older release keep working during a
+  (rolling) upgrade. No coordinated upgrade is required. The columns will be dropped in a later
+  release; upgrade all components (incl. extensions) before upgrading to that release.
 
 ## Documentation
 
