@@ -82,10 +82,8 @@ def find_cached_value(
     id: str,
 ) -> bytes | None:
     # select only the required columns (no ORM entity): cache hits neither write nor take row locks
-    row = (
-        db_session.execute(
-            sqlalchemy.select(dm.DBCache.value, dm.DBCache.delete_after).where(dm.DBCache.id == id),
-        )
+    row = db_session.execute(
+        sqlalchemy.select(dm.DBCache.value, dm.DBCache.delete_after).where(dm.DBCache.id == id),
     ).one_or_none()
 
     if not row:
