@@ -1,16 +1,16 @@
 """
 Cache lookups must be pure reads: no `last_read` / `read_count` bookkeeping, no commit and no ORM
 entity loaded into the (shared request) session's identity map. Writing stats on every hit caused
-row-level lock contention on hot keys under concurrent load.
-
-The (deprecated) `last_read` / `read_count` columns are intentionally kept in the schema for now,
-so that pods / extensions still running an older release keep working during rolling updates
-(expand/contract). They are dropped in a later release.
+row-level lock contention on hot keys under concurrent load. The read stat columns are dropped from
+the schema entirely, the cache is pruned by age instead.
 """
 
 import datetime
 import unittest.mock
 
+import alembic.autogenerate
+import alembic.config
+import alembic.migration
 import pytest
 import sqlalchemy
 import sqlalchemy.ext.asyncio as sqlasync
@@ -20,7 +20,13 @@ import cache_manager
 import deliverydb.cache as dc
 import deliverydb.cache_async as dca
 import deliverydb.model as dm
+import migrations
 import odg.extensions_cfg
+
+
+READ_STAT_COLUMNS = {'last_read', 'read_count'}
+# revision before the read stat columns were dropped
+PRE_DROP_READ_STATS_REVISION = '8ded46598eca'
 
 
 def _now() -> datetime.datetime:
@@ -82,16 +88,6 @@ def _cache_entry(
         # only set explicitly if given, otherwise rely on the server default
         **({'last_update': last_update} if last_update else {}),
     )
-
-
-def _read_stats(
-    db_session: sqlalchemy.orm.Session,
-    id: str,
-) -> tuple[datetime.datetime | None, int | None]:
-    return db_session.execute(
-        sqlalchemy.text('SELECT last_read, read_count FROM cache WHERE id = :id'),
-        {'id': id},
-    ).one()
 
 
 # --- unit tests (mocked session) ---
@@ -175,9 +171,6 @@ def test_find_cached_value_against_db(db_session: sqlalchemy.orm.Session):
     assert len(db_session.identity_map) == 0
     assert not db_session.dirty
 
-    # the deprecated read stats are not touched anymore (`read_count` keeps its insert default)
-    assert _read_stats(db_session=db_session, id=_cache_id('hit')) == (None, 0)
-
 
 @pytest.mark.asyncio
 async def test_find_cached_value_async_against_db(db_session_async: sqlasync.AsyncSession):
@@ -194,52 +187,67 @@ async def test_find_cached_value_async_against_db(db_session_async: sqlasync.Asy
     assert len(db_session_async.identity_map) == 0
     assert not db_session_async.dirty
 
-    last_read, read_count = (
-        await db_session_async.execute(
-            sqlalchemy.text('SELECT last_read, read_count FROM cache WHERE id = :id'),
-            {'id': _cache_id('hit')},
+
+def _cache_columns(bind: sqlalchemy.Engine | sqlalchemy.Connection) -> dict[str, dict]:
+    return {column['name']: column for column in sqlalchemy.inspect(bind).get_columns('cache')}
+
+
+def _alembic(db_dsn: str, *args: str):
+    alembic.config.main(argv=['-c', migrations.ini_path, '-x', f'db_url={db_dsn}', *args])
+
+
+def test_model_has_no_read_stat_columns():
+    assert not READ_STAT_COLUMNS & set(dm.DBCache.__table__.columns.keys())
+
+
+def test_schema_has_no_read_stat_columns(db_session: sqlalchemy.orm.Session):
+    assert not READ_STAT_COLUMNS & set(_cache_columns(db_session.get_bind()))
+
+
+def test_migrated_cache_table_matches_model(db_session: sqlalchemy.orm.Session):
+    """the migrations and `DBCache` must not drift apart (autogenerate would be empty)"""
+    with db_session.get_bind().connect() as connection:
+        context = alembic.migration.MigrationContext.configure(
+            connection=connection,
+            opts={'include_object': migrations.include_object},
         )
-    ).one()
-    assert (last_read, read_count) == (None, 0)
+        diffs = alembic.autogenerate.compare_metadata(context, dm.Base.metadata)
+
+    def _table_name(diff) -> str | None:
+        # diffs are tuples `(op, ...)` or lists of tuples (column modifications)
+        diff = diff[0] if isinstance(diff, list) else diff
+        for item in diff[1:]:
+            if isinstance(item, str):
+                return item if item == 'cache' else None
+            if (table := getattr(item, 'table', None)) is not None:
+                return table.name
+            if (name := getattr(item, 'name', None)) and isinstance(item, sqlalchemy.Table):
+                return name
+        return None
+
+    assert [diff for diff in diffs if _table_name(diff) == 'cache'] == []
 
 
-def test_schema_keeps_legacy_read_stat_columns_for_old_releases(db_session: sqlalchemy.orm.Session):
-    """
-    Older releases (old delivery-service replicas during a rolling update, not yet upgraded
-    extensions) still select, insert and order by `last_read` / `read_count`. Those statements
-    must keep working against the schema of this release.
-    """
-    columns = {
-        column['name']: column
-        for column in sqlalchemy.inspect(db_session.get_bind()).get_columns('cache')
-    }
-    assert columns['last_read']['nullable']
-    assert columns['read_count']['nullable']
+def test_drop_read_stats_migration_downgrade_restores_columns(_db_dsn: str):
+    _alembic(_db_dsn, 'upgrade', 'head')
 
-    # legacy write (old `DBCache` model inserts `read_count` explicitly)
-    db_session.execute(
-        sqlalchemy.text(
-            'INSERT INTO cache (id, descriptor, costs, size, value, read_count, revision) '
-            "VALUES (:id, '{}', 0, 5, :value, 0, 0)",
-        ),
-        {'id': _cache_id('legacy'), 'value': b'hello'},
-    )
-    # write by this release
-    db_session.add(_cache_entry('current'))
-    db_session.commit()
+    engine = sqlalchemy.create_engine(_db_dsn, poolclass=sqlalchemy.pool.NullPool)
+    try:
+        assert not READ_STAT_COLUMNS & set(_cache_columns(engine))
 
-    # legacy read + legacy pruning order (default weights of older releases)
-    rows = db_session.execute(
-        sqlalchemy.text(
-            'SELECT id, last_read, read_count, value FROM cache ORDER BY '
-            'coalesce(extract(epoch FROM (now() - last_read)) / 60, 0) * -1 + read_count * 10',
-        ),
-    ).all()
+        _alembic(_db_dsn, 'downgrade', PRE_DROP_READ_STATS_REVISION)
+        columns = _cache_columns(engine)
+        assert READ_STAT_COLUMNS <= set(columns)
+        assert all(columns[name]['nullable'] for name in READ_STAT_COLUMNS)
+        assert isinstance(columns['last_read']['type'], sqlalchemy.DateTime)
+        assert columns['last_read']['type'].timezone
+        assert isinstance(columns['read_count']['type'], sqlalchemy.Integer)
 
-    assert len(rows) == 2
-    # entries written by this release still sort as before (`read_count` must not be NULL,
-    # otherwise the whole legacy pruning expression evaluates to NULL)
-    assert all(row.read_count == 0 for row in rows)
+        # re-upgrading drops them again
+        _alembic(_db_dsn, 'upgrade', 'head')
+        assert not READ_STAT_COLUMNS & set(_cache_columns(engine))
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.asyncio

@@ -83,13 +83,6 @@ class DBCache(Base):
     delete_after = sa.Column(sa.DateTime(timezone=True))
     keep_until = sa.Column(sa.DateTime(timezone=True))
 
-    # deprecated: read stats are neither written nor read anymore. The columns are only kept (and
-    # deferred, i.e. never loaded) so that older releases still referencing them keep working during
-    # rolling updates (expand/contract). `read_count` keeps its insert default so that the pruning
-    # order of older cache-manager releases stays defined. To be dropped in a later release.
-    last_read = sqlalchemy.orm.deferred(sa.Column(sa.DateTime(timezone=True)))
-    read_count = sqlalchemy.orm.deferred(sa.Column(sa.Integer, default=0))
-
     revision = sa.Column(sa.Integer, default=0)
     costs = sa.Column(sa.Integer)
 

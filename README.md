@@ -192,10 +192,10 @@ Cache hits no longer update `last_read` / `read_count` (every hit used to write 
   when an entry is recalculated, so frequently read but rarely recalculated entries are no longer
   protected and may be evicted earlier once `max_cache_size_bytes` is reached. Configurations
   setting weights explicitly lose read-based eviction entirely; consider `last_update_weight`.
-- **Database:** the `cache.last_read` / `cache.read_count` columns are kept, but unused, so that
-  `delivery-service` replicas and extensions still running an older release keep working during a
-  (rolling) upgrade. No coordinated upgrade is required. The columns will be dropped in a later
-  release; upgrade all components (incl. extensions) before upgrading to that release.
+- **Database:** the `cache.last_read` / `cache.read_count` columns are dropped (migration
+  `9eece67992e5`). During a rolling upgrade, `delivery-service` replicas and extensions still
+  running an older release fail cache lookups and writes until they are upgraded as well, hence
+  upgrade all components (incl. extensions) together. Downgrading re-adds the columns empty.
 
 ## Documentation
 
