@@ -143,6 +143,4 @@ def test_cache_pruning_weights_without_legacy_keys_do_not_warn():
     with unittest.mock.patch.object(odg.extensions_cfg, 'logger') as logger:
         odg.extensions_cfg.ExtensionsConfiguration.from_dict(raw)
 
-    assert not [
-        call for call in logger.warning.call_args_list if 'removed_weights' in call.kwargs
-    ]
+    assert not [call for call in logger.warning.call_args_list if 'removed_weights' in call.kwargs]
